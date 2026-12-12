@@ -1,7 +1,11 @@
+import os
 import pygame
 from pygame.locals import *
 import random
 import tkinter as tk
+
+# folder that holds the images, so the game runs from any working directory
+IMAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'images')
 
 def play():
     pygame.init()
@@ -47,6 +51,7 @@ def play():
     # frame settings
     clock = pygame.time.Clock()
     fps = 120
+    gameover_fps = 30  # the game over screen doesn't need a high frame rate
 
     # game settings
     gameover = False
@@ -58,11 +63,8 @@ def play():
         def __init__(self, image, x, y):
             pygame.sprite.Sprite.__init__(self)
             
-            # scale the image down so it's not wider than the lane
-            image_scale = 45 / image.get_rect().width
-            new_width = image.get_rect().width * image_scale
-            new_height = image.get_rect().height * image_scale
-            self.image = pygame.transform.scale(image, (new_width, new_height))
+            # images are already scaled to lane size when they are loaded
+            self.image = image
             
             self.rect = self.image.get_rect()
             self.rect.center = [x, y]
@@ -70,9 +72,33 @@ def play():
     class PlayerVehicle(Vehicle):
         
         def __init__(self, x, y):
-            image = pygame.image.load('images/car.png')
+            image = load_vehicle_image('car.png')
             super().__init__(image, x, y)
             
+    def load_vehicle_image(filename):
+        # load once, convert for fast blitting, and scale so it's not wider than the lane
+        image = pygame.image.load(os.path.join(IMAGE_DIR, filename)).convert_alpha()
+        image_scale = 45 / image.get_rect().width
+        new_width = round(image.get_rect().width * image_scale)
+        new_height = round(image.get_rect().height * image_scale)
+        return pygame.transform.scale(image, (new_width, new_height))
+
+    # draw the static scenery (grass, road, edge markers) once
+    background = pygame.Surface(screen_size).convert()
+    background.fill(green)
+    pygame.draw.rect(background, gray, road)
+    pygame.draw.rect(background, yellow, left_edge_marker)
+    pygame.draw.rect(background, yellow, right_edge_marker)
+
+    # fonts and fixed text are created once instead of every frame
+    font = pygame.font.Font(pygame.font.get_default_font(), 16)
+    gameover_text = font.render('Game over. Play again? (Enter Y or N)', True, white)
+    gameover_text_rect = gameover_text.get_rect(center=(width / 2, 100))
+
+    def render_score(value):
+        text = font.render('Score: ' + str(value), True, white)
+        return text, text.get_rect(center=(50, 400))
+
     # sprite groups
     player_group = pygame.sprite.Group()
     vehicle_group = pygame.sprite.Group()
@@ -83,14 +109,15 @@ def play():
 
     # load the vehicle images
     image_filenames = ['pickup_truck.png', 'semi_trailer.png', 'taxi.png', 'van.png']
-    vehicle_images = []
-    for image_filename in image_filenames:
-        image = pygame.image.load('images/' + image_filename)
-        vehicle_images.append(image)
+    vehicle_images = [load_vehicle_image(f) for f in image_filenames]
         
     # load the crash image
-    crash = pygame.image.load('images/crash.png')
+    crash = pygame.image.load(os.path.join(IMAGE_DIR, 'crash.png')).convert_alpha()
     crash_rect = crash.get_rect()
+
+    # score text is only re-rendered when the score changes
+    score_text, score_text_rect = render_score(score)
+    rendered_score = score
 
     # game loop
     running = True
@@ -126,15 +153,8 @@ def play():
                             crash_rect.center = [player.rect.right, (player.rect.center[1] + vehicle.rect.center[1]) / 2]
                 
                 
-        # draw the grass
-        screen.fill(green)
-        
-        # draw the road
-        pygame.draw.rect(screen, gray, road)
-        
-        # draw the edge markers
-        pygame.draw.rect(screen, yellow, left_edge_marker)
-        pygame.draw.rect(screen, yellow, right_edge_marker)
+        # draw the grass, road and edge markers
+        screen.blit(background, (0, 0))
         
         # draw the lane markers
         lane_marker_move_y += speed * 2
@@ -185,11 +205,10 @@ def play():
         vehicle_group.draw(screen)
         
         # display the score
-        font = pygame.font.Font(pygame.font.get_default_font(), 16)
-        text = font.render('Score: ' + str(score), True, white)
-        text_rect = text.get_rect()
-        text_rect.center = (50, 400)
-        screen.blit(text, text_rect)
+        if score != rendered_score:
+            score_text, score_text_rect = render_score(score)
+            rendered_score = score
+        screen.blit(score_text, score_text_rect)
         
         # check if there's a head on collision
         if pygame.sprite.spritecollide(player, vehicle_group, True):
@@ -202,18 +221,14 @@ def play():
             
             pygame.draw.rect(screen, red, (0, 50, width, 100))
             
-            font = pygame.font.Font(pygame.font.get_default_font(), 16)
-            text = font.render('Game over. Play again? (Enter Y or N)', True, white)
-            text_rect = text.get_rect()
-            text_rect.center = (width / 2, 100)
-            screen.blit(text, text_rect)
+            screen.blit(gameover_text, gameover_text_rect)
                 
         pygame.display.update()
 
         # wait for user's input to play again or exit
         while gameover:
             
-            clock.tick(fps)
+            clock.tick(gameover_fps)
             
             for event in pygame.event.get():
                 
@@ -236,9 +251,12 @@ def play():
                         running = False
 
     pygame.quit()
-home=tk.Tk()
-bouton=tk.Button(home, text="play", command=play )
-bouton.pack()
 
-home.mainloop()
+
+if __name__ == '__main__':
+    home = tk.Tk()
+    bouton = tk.Button(home, text="play", command=play)
+    bouton.pack()
+
+    home.mainloop()
 
