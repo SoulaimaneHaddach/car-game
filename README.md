@@ -1,13 +1,39 @@
-# Moharej
-# Soulaimane haddach
-Python car game
-# HOW TO USE?
+# Car Game
 
+A simple Python car game by Moharej and Soulaimane Haddach.
 
-- [1] Enter moharej game file.
-- [2] Upload the two fils (images and car-game.py).
-- [3] Open (car-game.py) in visual studio code.
-- [4] Make sure you have extensions (Code Runner) in your VC.
-- [5] Run the game
+Drive down a three-lane road and dodge the traffic. Each car you pass adds a point, and the game slowly speeds up as your score grows.
 
-* Enjoy!
+## Install
+
+You need Python 3 and pygame:
+
+```
+pip install pygame
+```
+
+## Run
+
+Open a terminal in the game folder and run:
+
+```
+python3 car_game.py
+```
+
+You can also open `car_game.py` in VS Code and run it with Code Runner.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Enter, Space, or click PLAY | Start the game |
+| Left / Right arrows | Change lane |
+| Y | Play again after a crash |
+| N | Quit after a crash |
+| Esc | Quit from the start screen |
+
+## High score
+
+Your best score is saved in `highscore.txt` next to the game. Delete that file to reset it.
+
+Enjoy!
