@@ -50,7 +50,11 @@ def play():
 
     # frame settings
     clock = pygame.time.Clock()
-    fps = 120
+    fps = 60
+    # speeds below are tuned in pixels per frame at 120 FPS; movement is scaled
+    # by the real frame time so the game runs at the same pace at any frame rate
+    base_fps = 120
+    max_frame_time = 0.05  # cap so a hiccup (e.g. dragging the window) can't teleport cars
     gameover_fps = 30  # the game over screen doesn't need a high frame rate
 
     # game settings
@@ -68,6 +72,9 @@ def play():
             
             self.rect = self.image.get_rect()
             self.rect.center = [x, y]
+            
+            # keep the exact vertical position as a float for smooth time-based movement
+            self.y = float(self.rect.y)
             
     class PlayerVehicle(Vehicle):
         
@@ -123,7 +130,8 @@ def play():
     running = True
     while running:
         
-        clock.tick(fps)
+        frame_time = min(clock.tick(fps) / 1000, max_frame_time)
+        frame_scale = frame_time * base_fps
         
         for event in pygame.event.get():
             if event.type == QUIT:
@@ -157,9 +165,9 @@ def play():
         screen.blit(background, (0, 0))
         
         # draw the lane markers
-        lane_marker_move_y += speed * 2
+        lane_marker_move_y += speed * 2 * frame_scale
         if lane_marker_move_y >= marker_height * 2:
-            lane_marker_move_y = 0
+            lane_marker_move_y -= marker_height * 2
         for y in range(marker_height * -2, height, marker_height * 2):
             pygame.draw.rect(screen, white, (left_lane + 45, y + lane_marker_move_y, marker_width, marker_height))
             pygame.draw.rect(screen, white, (center_lane + 45, y + lane_marker_move_y, marker_width, marker_height))
@@ -188,7 +196,8 @@ def play():
         
         # make the vehicles move
         for vehicle in vehicle_group:
-            vehicle.rect.y += speed
+            vehicle.y += speed * frame_scale
+            vehicle.rect.y = round(vehicle.y)
             
             # remove vehicle once it goes off screen
             if vehicle.rect.top >= height:
